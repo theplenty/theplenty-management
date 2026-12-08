@@ -78,6 +78,8 @@ interface QuoteVersionRow {
 
 /** 2차 이상 발행 사유 — 버튼으로 고르게 해서 입력 마찰을 줄인다. 직접 입력도 된다 */
 const ISSUE_REASONS = ['고객 추가 할인 요청', '타 홀 경쟁 견적 제시', '인원·날짜 조건 변경', '계약 확정 조건으로 수용'];
+/** 승인 하한선(floor) 미달 발행 — 승인 근거. 누가 승인했는지까지 적게 한다 (2026-12-08 대표님) */
+const FLOOR_REASONS = ['대표 승인', 'CFO 승인', '잔여타임(빈 슬롯) 판매', '계약 확정 조건으로 수용'];
 
 /**
  * 두 발행본의 입력을 비교해 "무엇을 더 깎았는지"를 사람 말로 뽑는다.
@@ -338,14 +340,19 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
   const [issuePrompt, setIssuePrompt] = useState(false);
   const [issueReason, setIssueReason] = useState('');
 
+  // 승인 하한선(floor, 기본 38%) 미달 — 계산기 등급 '원칙 거절'. 차수와 상관없이 승인 근거를 받는다.
+  const belowFloor = result?.tierInfo.color === 'red';
+  const needReason = nextIssueNo >= 2 || belowFloor;
+
   function startIssue() {
-    // 1차는 사유가 필요 없다 — 바로 발행. 2차부터 "왜 더 깎았는지"를 묻는다.
-    if (nextIssueNo === 1) { void confirmIssue(); return; }
+    // 1차는 사유가 필요 없다 — 바로 발행. 2차부터 "왜 더 깎았는지"를,
+    // 하한선 미달이면 1차라도 "누가 무엇을 근거로 승인했는지"를 묻는다.
+    if (!needReason) { void confirmIssue(); return; }
     setIssuePrompt(true);
   }
   async function confirmIssue() {
     if (!inputs || !result || !cfg) return;
-    if (nextIssueNo >= 2 && !issueReason.trim()) return;
+    if (needReason && !issueReason.trim()) return;
     const row = await handleSave({ issue: true, reason: issueReason.trim() });
     if (!row) return;
     setIssuePrompt(false);
@@ -669,8 +676,14 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
           </div>
           {issuePrompt && (
             <div className="max-w-[840px] mx-auto mb-3 border border-amber-300 bg-amber-50 rounded-lg p-3 text-sm">
+              {belowFloor && (
+                <div className="mb-2 rounded border border-red-300 bg-red-50 px-2.5 py-2 text-red-800">
+                  <div className="font-semibold">⚠ 승인 하한선 미달 — 행사시점 마진 {pctText(result.fut.sheet)} (최저 {cfg.tierExecFloor ?? 38}%)</div>
+                  <div className="text-xs mt-0.5">원칙적으로 받지 않는 조건입니다. 발행하려면 <b>누가 승인했는지와 근거</b>를 남겨 주세요. 이력과 CFO 점검에 그대로 남습니다.</div>
+                </div>
+              )}
               <div className="font-semibold mb-1">
-                {nextIssueNo}차 발행 — 왜 추가 할인을 하나요?
+                {belowFloor ? `${nextIssueNo}차 발행 — 승인 근거` : `${nextIssueNo}차 발행 — 왜 추가 할인을 하나요?`}
                 {lastIssued && (
                   <span className="font-normal text-gray-600 ml-2">
                     ({lastIssued.issue_no}차 {won(lastIssued.total_amount)}원 → 이번 {won(result.A)}원
@@ -680,14 +693,19 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
               </div>
               <div className="text-[11px] text-gray-500 mb-2">직원들이 이력에서 보게 됩니다. 버튼을 누르거나 직접 적으세요.</div>
               <div className="flex flex-wrap gap-1.5 mb-2">
-                {ISSUE_REASONS.map((r) => (
+                {(belowFloor ? FLOOR_REASONS : ISSUE_REASONS).map((r) => (
                   <button key={r} onClick={() => setIssueReason(r)}
                     className={`text-xs px-2.5 py-1 rounded border ${issueReason === r ? 'bg-[#5b4a3a] text-white border-[#5b4a3a]' : 'bg-white border-gray-300 text-gray-700'}`}>
                     {r}
                   </button>
                 ))}
               </div>
-              <input className="cin" placeholder="사유 (직접 입력 가능)" value={issueReason} onChange={(e) => setIssueReason(e.target.value)} />
+              <input
+                className="cin"
+                placeholder={belowFloor ? '예: 대표 승인 — 12/19 잔여타임, 200명 고정 조건' : '사유 (직접 입력 가능)'}
+                value={issueReason}
+                onChange={(e) => setIssueReason(e.target.value)}
+              />
               <div className="flex gap-2 mt-2 justify-end">
                 <button onClick={() => { setIssuePrompt(false); setIssueReason(''); }} className="text-sm px-3 py-1.5 rounded border border-gray-300 text-gray-600">취소</button>
                 <button onClick={() => void confirmIssue()} disabled={!issueReason.trim() || saving} className="text-sm px-4 py-1.5 rounded bg-[#c0392b] text-white disabled:opacity-50">

@@ -103,6 +103,10 @@ router.post('/', (req, res) => {
     if (issueNo >= 2 && !issueReason) {
       return res.status(400).json({ error: `${issueNo}차 발행에는 사유가 필요합니다.` });
     }
+    // 승인 하한선(floor) 미달 — 계산기가 요약에 '원칙 거절 — floor 미달' 등급을 적는다. 1차라도 승인 근거 필수 (2026-12-08)
+    if (/floor 미달|원칙 거절/.test(str(b.summary_text)) && !issueReason) {
+      return res.status(400).json({ error: '승인 하한선 미달 견적은 승인 근거(사유)를 적어야 발행할 수 있습니다.' });
+    }
   }
 
   const row: QuoteVersion = {
