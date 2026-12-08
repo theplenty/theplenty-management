@@ -103,9 +103,10 @@ router.post('/', (req, res) => {
     if (issueNo >= 2 && !issueReason) {
       return res.status(400).json({ error: `${issueNo}차 발행에는 사유가 필요합니다.` });
     }
-    // 승인 하한선(floor) 미달 — 계산기가 요약에 '원칙 거절 — floor 미달' 등급을 적는다. 1차라도 승인 근거 필수 (2026-12-08)
-    if (/floor 미달|원칙 거절/.test(str(b.summary_text)) && !issueReason) {
-      return res.status(400).json({ error: '승인 하한선 미달 견적은 승인 근거(사유)를 적어야 발행할 수 있습니다.' });
+    // 승인 필요 등급 — 계산기가 요약에 '등급: 팀장 승인 / 대표/CFO 승인 / 원칙 거절 — floor 미달' 을 적는다.
+    // 1차라도 누가 승인했는지(사유) 필수 (2026-12-08 floor, 2026-12-09 팀장·대표 구간까지)
+    if (/등급:\s*(팀장 승인|대표\/CFO 승인|원칙 거절)|floor 미달/.test(str(b.summary_text)) && !issueReason) {
+      return res.status(400).json({ error: '승인이 필요한 등급(팀장 · 대표/CFO 승인, 하한선 미달)의 견적은 승인 근거(사유)를 적어야 발행할 수 있습니다.' });
     }
   }
 
