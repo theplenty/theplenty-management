@@ -239,7 +239,7 @@ export function dayTimeOf(time: string): { day: WCDay; slot: WCTimeSlot } {
 export function findPreset(inp: CalcInputs, cfg: WeddingCalcSettings): WCPreset | null {
   const presets = cfg.presets || [];
   if (!presets.length) return null;
-  const period = periodFor(inp.wdate);
+  const period = periodFor(pricingDate(inp.wdate, inp.customerSince));
   const season = seasonFor(inp.wdate, cfg.ctypes[inp.ctype]?.name || '');
   const { day, slot } = dayTimeOf(inp.time);
   const hits = presets.filter((p) => p.period === period && p.season === season && p.day === day && p.time === slot);
@@ -275,13 +275,33 @@ export interface CalcInputs {
   laborInf: number;      // %
   foodInf: number;       // %
   rentSpecial?: number | null; // 건별 대관(패키지) 특별가 — null이면 기준값(cfg.rentSpecial) 사용
+  customerSince?: string;      // 고객 등록일(created_at) — 정가 인상 전 고객 예외 판단용 (isLegacyBasis)
 }
 
 // 식대 할인율 선택지 — 예식일 기준. ~2027-03-31: 5/8/10%, 2027-04-01~: 14/17/19/21%
 // (정가 인상과 함께 원래 27.09 시행 → 27.04 로 앞당김, 2026-12-10)
 export const PRICE_UP_FROM = '2027-04-01';
-export function mealDiscountOptions(wdate: string): number[] {
-  return wdate && wdate >= PRICE_UP_FROM ? [14, 17, 19, 21] : [5, 8, 10];
+// 앞당김 결정일(2026-12-10) 전에 등록된 고객은 27.04~27.08 예식이어도 기존 100,000원 기준 유지
+// (원래 시행일 27.09 기준으로 상담·계약했으므로). 27.09~ 예식은 원래부터 인상 기준.
+export const PRICE_UP_DECIDED = '2026-12-10';
+export const PRICE_UP_ORIGINAL = '2027-09-01';
+function kstDate(iso?: string): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return iso.slice(0, 10);
+  return new Date(d.getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+export function isLegacyBasis(wdate: string, customerSince?: string): boolean {
+  const since = kstDate(customerSince);
+  return !!(wdate && since && since < PRICE_UP_DECIDED && wdate >= PRICE_UP_FROM && wdate < PRICE_UP_ORIGINAL);
+}
+// 가격·구간·할인 선택지에 쓰는 기준일 — 기존 고객 예외면 인상 직전(27.03.31) 기준, 아니면 예식일
+export function pricingDate(wdate: string, customerSince?: string): string {
+  return isLegacyBasis(wdate, customerSince) ? '2027-03-31' : wdate;
+}
+export function mealDiscountOptions(wdate: string, customerSince?: string): number[] {
+  const d = pricingDate(wdate, customerSince);
+  return d && d >= PRICE_UP_FROM ? [14, 17, 19, 21] : [5, 8, 10];
 }
 
 export const TIME_OPTIONS = ['토 점심', '토 저녁', '일 점심'];
@@ -379,7 +399,7 @@ export interface MarginResult {
 
 // ── 핵심 계산 (HTML calc) ────────────────────────────────────────────────────
 export function computeMargin(inp: CalcInputs, cfg: WeddingCalcSettings): MarginResult {
-  const pr = priceFor(cfg, inp.wdate);
+  const pr = priceFor(cfg, pricingDate(inp.wdate, inp.customerSince));
   const guests = inp.guests || 0;
   const ratio = cfg.cost.flowerCostR / 100;
 

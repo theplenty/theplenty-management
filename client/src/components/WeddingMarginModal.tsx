@@ -8,7 +8,7 @@ import {
   type WeddingCalcSettings, type CalcInputs, type CourseKey, type FlowerGrade,
   DEFAULT_WEDDING_CALC, defaultInputs, computeMargin, won, pctText, TIER_HEX,
   flowerName, TIME_OPTIONS, summaryText, findPreset, seasonFor, periodFor,
-  mealDiscountOptions, normalizeCalcSettings,
+  mealDiscountOptions, normalizeCalcSettings, isLegacyBasis,
 } from '../lib/weddingCalc';
 import { buildQuoteHtml, QUOTE_CSS, openQuotePrint } from '../lib/weddingQuote';
 import { fmtDateW, fmtDateTimeW } from '../lib/dateFmt';
@@ -20,6 +20,7 @@ interface Props {
   groom: string;
   bride: string;
   source?: string;           // 고객 유입경로 — 고객유형 자동 매핑용
+  customerSince?: string;    // 고객 등록일 — 12/10 이전 고객은 27.04~08 예식도 100,000원 기준
   canEditSettings: boolean;  // admin: 기준값 편집
   canSave: boolean;          // 웨딩 write 권한: 예식후보에 저장. false면 뷰어.
   onClose: () => void;
@@ -134,7 +135,7 @@ function NumInput({ value, onChange, w }: { value: number; onChange: (v: number)
   );
 }
 
-export default function WeddingMarginModal({ inquiry, idx, groom, bride, source, canEditSettings, canSave, onClose, onSaved }: Props) {
+export default function WeddingMarginModal({ inquiry, idx, groom, bride, source, customerSince, canEditSettings, canSave, onClose, onSaved }: Props) {
   const [cfg, setCfg] = useState<WeddingCalcSettings | null>(null);
   const [inputs, setInputs] = useState<CalcInputs | null>(null);
   const [tab, setTab] = useState<Tab>('builder');
@@ -190,6 +191,7 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
         init = defaultInputs(loaded, prefillFromInquiry());
         fresh = true;
       }
+      init.customerSince = customerSince;
       // 예식후보의 '예식날짜 및 시간'을 항상 그대로 반영
       // (wtime=실제 시각 그대로 — 견적서에 표기 / time=계산용 슬롯, 내부 마진 계산에만 사용)
       if (inquiry.wedding_datetime) {
@@ -471,10 +473,15 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
                   </select>
                 </Field>
                 <Field label="코스 단가(1인·정가)"><input className="cin bg-gray-100" disabled value={won(result.listMeal) + ' 원'} /></Field>
+                {isLegacyBasis(inputs.wdate, inputs.customerSince) && (
+                  <div className="col-span-full text-xs rounded border border-amber-300 bg-amber-50 text-amber-800 px-2 py-1">
+                    기존 고객(2026-12-10 이전 등록) — 27.04~08 예식도 기존 100,000원 · 할인 5/8/10% 기준 유지
+                  </div>
+                )}
                 <Field label={`식대 할인율 (${inputs.mealDiscount}%)`}>
                   {/* 예식일 기준 선택지 — ~27.3: 5/8/10%, 27.4~: 14/17/19/21% (체크 해제 = 0%) */}
                   <div className="flex items-center gap-2.5 flex-wrap pt-1.5">
-                    {mealDiscountOptions(inputs.wdate).map((opt) => (
+                    {mealDiscountOptions(inputs.wdate, inputs.customerSince).map((opt) => (
                       <label key={opt} className="flex items-center gap-1 text-xs font-medium cursor-pointer">
                         <input
                           type="checkbox"

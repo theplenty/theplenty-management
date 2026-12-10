@@ -258,6 +258,7 @@ export default function WeddingProfile() {
                 groom={c.groom_name}
                 bride={c.bride_name}
                 source={c.source}
+                customerSince={c.created_at}
                 canEditSettings={canEditCalcSettings}
                 canSave={canSaveInquiry}
                 onSave={saveInquiry}
@@ -395,13 +396,14 @@ function CopyableContact({
 }
 
 function WeddingInquiryCard({
-  inq, idx, groom, bride, source, canEditSettings, canSave, onSave,
+  inq, idx, groom, bride, source, customerSince, canEditSettings, canSave, onSave,
 }: {
   inq: WeddingEventInquiry;
   idx: number;
   groom: string;
   bride: string;
   source?: string; // 유입경로 — 마진계산기 고객유형 자동 매핑용
+  customerSince?: string; // 고객 등록일 — 정가 인상 전 고객 예외
   canEditSettings: boolean;
   canSave: boolean;
   onSave: (updated: WeddingEventInquiry) => void;
@@ -431,6 +433,7 @@ function WeddingInquiryCard({
           groom={groom}
           bride={bride}
           source={source}
+          customerSince={customerSince}
           canEditSettings={canEditSettings}
           canSave={canSave}
           onClose={() => setCalcOpen(false)}

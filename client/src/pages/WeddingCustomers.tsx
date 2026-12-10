@@ -1839,6 +1839,7 @@ export default function WeddingCustomers() {
                     groom={form.groom_name}
                     bride={form.bride_name}
                     source={form.source}
+                    customerSince={editingId ? items.find((x) => x.id === editingId)?.created_at : undefined}
                     canEditSettings={canEditCalcSettings}
                     canSave
                     onClose={() => setCalcOpenId(null)}
