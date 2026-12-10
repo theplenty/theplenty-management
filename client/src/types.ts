@@ -202,6 +202,7 @@ export type WeddingSourceDetail =
   | '인스타그램'
   | '네이버검색'
   | '네이버블로그'
+  | 'AI검색'
   | '지인추천'
   | '기타';
 
@@ -399,6 +400,7 @@ export const WEDDING_SOURCE_DETAIL_OPTIONS: WeddingSourceDetail[] = [
   '인스타그램',
   '네이버검색',
   '네이버블로그',
+  'AI검색', // ChatGPT·Gemini 등 AI 답변을 보고 찾아온 고객 (2026-12-10 대표님)
   '지인추천',
   '기타',
 ];
@@ -416,6 +418,13 @@ export function normalizeWeddingSourceDetail(v: unknown): WeddingSourceDetail | 
     네이버검색: '네이버검색',
     블로그: '네이버블로그',
     네이버블로그: '네이버블로그',
+    ai검색: 'AI검색',
+    ai: 'AI검색',
+    chatgpt: 'AI검색',
+    챗gpt: 'AI검색',
+    gpt: 'AI검색',
+    gemini: 'AI검색',
+    제미나이: 'AI검색',
     인스타: '인스타그램',
     인스타그램: '인스타그램',
     ctalk: 'CTalk',
