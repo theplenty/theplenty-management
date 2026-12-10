@@ -912,6 +912,7 @@ export interface WCPreset {
   period: string; season: WCSeason; day: '토' | '일'; time: '점심' | '저녁';
   discount: number; coursePrice: number; director: number; flower: number;
   wine: number; reception: boolean; fixed: number; marginRate: number;
+  guests?: number;      // 보증 기준인원 — 없으면 250
 }
 export interface WeddingCalcSettings {
   price: WCPriceTier[];

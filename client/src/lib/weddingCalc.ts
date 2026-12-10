@@ -38,6 +38,7 @@ export interface WCPreset {
   reception: boolean;   // 리셉션 Y/N — 참고
   fixed: number;        // 고정경비 — 참고
   marginRate: number;   // 표준 마진율(%) = '자율' 등급 기준
+  guests?: number;      // 보증 기준인원 — 없으면 250. 같은 슬롯에 여러 줄이면 보증인원에 가까운 줄
 }
 
 export interface WeddingCalcSettings {
@@ -66,6 +67,8 @@ export const DEFAULT_WEDDING_CALC: WeddingCalcSettings = {
     { label: '~26.08', from: '0000-00-00', A: 92000, B: 99000, C: 119000, fB: 8000000, fL: 10500000, fG: 14000000 },
     { label: '26.09~', from: '2026-09-01', A: 100000, B: 110000, C: 130000, fB: 8800000, fL: 11500000, fG: 15500000 },
     { label: '27.03~', from: '2027-03-01', A: 100000, B: 110000, C: 130000, fB: 8800000, fL: 11500000, fG: 15500000 },
+    // 정가 인상 — 원래 27.09 시행 예정이던 것을 27.04 로 앞당김 (2026-12-10 대표님)
+    { label: '27.04~', from: '2027-04-01', A: 120000, B: 140000, C: 150000, fB: 8800000, fL: 11500000, fG: 15500000 },
   ],
   courseDesc: {
     A: '안심 스테이크 포함 5가지 프리미엄 양식 코스',
@@ -124,8 +127,8 @@ export const DEFAULT_WEDDING_CALC: WeddingCalcSettings = {
 // 엑셀 기준값 매트릭스 (구간1·구간2·요일·타임). 보증 250 기준 표준값.
 // p=할인%, c=정가, dir=연출비, fl=플라워, w=와인병수, r=리셉션, fx=고정경비, m=마진율%
 function P(period: string, season: WCSeason, day: WCDay, time: WCTimeSlot,
-  p: number, c: number, dir: number, fl: number, w: number, r: boolean, fx: number, m: number): WCPreset {
-  return { period, season, day, time, discount: p, coursePrice: c, director: dir, flower: fl, wine: w, reception: r, fixed: fx, marginRate: m };
+  p: number, c: number, dir: number, fl: number, w: number, r: boolean, fx: number, m: number, g?: number): WCPreset {
+  return { period, season, day, time, discount: p, coursePrice: c, director: dir, flower: fl, wine: w, reception: r, fixed: fx, marginRate: m, ...(g ? { guests: g } : {}) };
 }
 export function DEFAULT_PRESETS(): WCPreset[] {
   const out: WCPreset[] = [];
@@ -149,26 +152,30 @@ export function DEFAULT_PRESETS(): WCPreset[] {
   out.push(P('~27.2', '비수기', '토', '점심', 8, 100000, 6000000, 8000000, 10, true, 4590000, 46));
   out.push(P('~27.2', '비수기', '토', '저녁', 10, 100000, 5000000, 8000000, 20, true, 4440000, 44));
   out.push(P('~27.2', '비수기', '일', '점심', 8, 100000, 5500000, 8000000, 15, true, 4440000, 46));
-  // ── ~27.8 — 성수기 워크인 / 임직원 / 비수기(7·8월) ──
-  out.push(P('~27.8', '워크인', '토', '점심', 5, 100000, 8300000, 8800000, 10, true, 4590000, 50));
-  out.push(P('~27.8', '워크인', '토', '저녁', 10, 100000, 7000000, 8800000, 20, true, 4440000, 47));
-  out.push(P('~27.8', '워크인', '일', '점심', 8, 100000, 8000000, 8800000, 15, true, 4440000, 49));
-  out.push(P('~27.8', '임직원', '토', '점심', 5, 100000, 7000000, 8800000, 20, true, 4590000, 48));
-  out.push(P('~27.8', '임직원', '토', '저녁', 10, 100000, 5000000, 8800000, 20, true, 4440000, 44));
-  out.push(P('~27.8', '임직원', '일', '점심', 8, 100000, 6000000, 8800000, 20, true, 4440000, 46));
-  out.push(P('~27.8', '비수기', '토', '점심', 8, 100000, 6000000, 8800000, 20, true, 4590000, 46));
-  out.push(P('~27.8', '비수기', '토', '저녁', 10, 100000, 5000000, 8800000, 20, true, 4440000, 44));
-  out.push(P('~27.8', '비수기', '일', '점심', 8, 100000, 5500000, 8800000, 20, true, 4440000, 45));
-  // ── ~28.8 — 성수기 워크인 / 임직원 / 비수기(1·2·7·8월) ──
-  out.push(P('~28.8', '워크인', '토', '점심', 14, 120000, 8300000, 8800000, 10, false, 4440000, 53));
-  out.push(P('~28.8', '워크인', '토', '저녁', 19, 120000, 7300000, 8800000, 20, false, 4440000, 50));
-  out.push(P('~28.8', '워크인', '일', '점심', 17, 120000, 8300000, 8800000, 15, false, 4440000, 52));
-  out.push(P('~28.8', '임직원', '토', '점심', 14, 120000, 7300000, 8800000, 20, true, 4440000, 51));
-  out.push(P('~28.8', '임직원', '토', '저녁', 19, 120000, 6300000, 8800000, 20, true, 4440000, 48));
-  out.push(P('~28.8', '임직원', '일', '점심', 17, 120000, 7300000, 8800000, 20, true, 4440000, 50));
-  out.push(P('~28.8', '비수기', '토', '점심', 17, 120000, 6800000, 8800000, 20, true, 4440000, 50));
-  out.push(P('~28.8', '비수기', '토', '저녁', 21, 120000, 6300000, 8800000, 20, true, 4440000, 47));
-  out.push(P('~28.8', '비수기', '일', '점심', 21, 120000, 6800000, 8800000, 20, true, 4440000, 48));
+  // ── ~27.3 (2027-03) — 성수기 워크인 / 임직원. 비수기 줄은 7·8월이 ~28.8 로 넘어가 지금은 안 쓰임 ──
+  out.push(P('~27.3', '워크인', '토', '점심', 5, 100000, 8300000, 8800000, 10, true, 4590000, 50));
+  out.push(P('~27.3', '워크인', '토', '저녁', 10, 100000, 7000000, 8800000, 20, true, 4440000, 47));
+  out.push(P('~27.3', '워크인', '일', '점심', 8, 100000, 8000000, 8800000, 15, true, 4440000, 49));
+  out.push(P('~27.3', '임직원', '토', '점심', 5, 100000, 7000000, 8800000, 20, true, 4590000, 48));
+  out.push(P('~27.3', '임직원', '토', '저녁', 10, 100000, 5000000, 8800000, 20, true, 4440000, 44));
+  out.push(P('~27.3', '임직원', '일', '점심', 8, 100000, 6000000, 8800000, 20, true, 4440000, 46));
+  out.push(P('~27.3', '비수기', '토', '점심', 8, 100000, 6000000, 8800000, 20, true, 4590000, 46));
+  out.push(P('~27.3', '비수기', '토', '저녁', 10, 100000, 5000000, 8800000, 20, true, 4440000, 44));
+  out.push(P('~27.3', '비수기', '일', '점심', 8, 100000, 5500000, 8800000, 20, true, 4440000, 45));
+  // ── ~28.8 (2027-04 ~ 2028-08) — 정가 120,000 · 할인 14~21%. 2026-12-10 대표님: 27.9 → 27.4 시행으로 앞당김.
+  //    토 저녁은 보증 250 / 200 두 줄 — 계산기가 보증인원에 가까운 줄을 고른다(225 이하 → 200 줄).
+  out.push(P('~28.8', '워크인', '토', '점심', 14, 120000, 6000000, 8800000, 10, false, 4440000, 50));
+  out.push(P('~28.8', '워크인', '토', '저녁', 19, 120000, 5000000, 8800000, 20, false, 4440000, 47));
+  out.push(P('~28.8', '워크인', '토', '저녁', 14, 120000, 6000000, 8800000, 20, false, 4440000, 47, 200));
+  out.push(P('~28.8', '워크인', '일', '점심', 17, 120000, 4000000, 8800000, 15, false, 4440000, 46));
+  out.push(P('~28.8', '임직원', '토', '점심', 14, 120000, 5000000, 8800000, 20, true, 4440000, 48));
+  out.push(P('~28.8', '임직원', '토', '저녁', 19, 120000, 4500000, 8800000, 20, true, 4440000, 46));
+  out.push(P('~28.8', '임직원', '토', '저녁', 14, 120000, 5200000, 8800000, 20, true, 4440000, 46, 200));
+  out.push(P('~28.8', '임직원', '일', '점심', 17, 120000, 4500000, 8800000, 20, true, 4440000, 47));
+  out.push(P('~28.8', '비수기', '토', '점심', 17, 120000, 5500000, 8800000, 20, true, 4440000, 48));
+  out.push(P('~28.8', '비수기', '토', '저녁', 21, 120000, 5300000, 8800000, 20, true, 4440000, 46));
+  out.push(P('~28.8', '비수기', '토', '저녁', 17, 120000, 5300000, 8800000, 20, true, 4440000, 45, 200));
+  out.push(P('~28.8', '비수기', '일', '점심', 21, 120000, 4800000, 8800000, 20, true, 4440000, 45));
   return out;
 }
 
@@ -193,7 +200,9 @@ export function normalizeCalcSettings(loaded: WeddingCalcSettings): WeddingCalcS
     rentItems,
     noodleP: loaded.noodleP ?? DEFAULT_WEDDING_CALC.noodleP,
     otherItems,
-    presets: loaded.presets && loaded.presets.length ? loaded.presets : DEFAULT_WEDDING_CALC.presets,
+    presets: loaded.presets && loaded.presets.length
+      ? loaded.presets.map((p) => (p.period === '~27.8' ? { ...p, period: '~27.3' } : p))
+      : DEFAULT_WEDDING_CALC.presets,
     tierTeamlead: loaded.tierTeamlead ?? DEFAULT_WEDDING_CALC.tierTeamlead,
     tierExecFloor: loaded.tierExecFloor ?? DEFAULT_WEDDING_CALC.tierExecFloor,
   };
@@ -205,7 +214,7 @@ export function periodFor(date: string): string {
   if (date <= '2026-08-31') return '~26.8';
   if (date <= '2026-12-31') return '~26.12';
   if (date <= '2027-02-28') return '~27.2';
-  if (date <= '2027-08-31') return '~27.8';
+  if (date <= '2027-03-31') return '~27.3'; // 27.04 정가 인상 시행 전 (2026-12-10 앞당김)
   return '~28.8';
 }
 
@@ -233,7 +242,14 @@ export function findPreset(inp: CalcInputs, cfg: WeddingCalcSettings): WCPreset 
   const period = periodFor(inp.wdate);
   const season = seasonFor(inp.wdate, cfg.ctypes[inp.ctype]?.name || '');
   const { day, slot } = dayTimeOf(inp.time);
-  return presets.find((p) => p.period === period && p.season === season && p.day === day && p.time === slot) || null;
+  const hits = presets.filter((p) => p.period === period && p.season === season && p.day === day && p.time === slot);
+  if (hits.length <= 1) return hits[0] || null;
+  // 같은 슬롯에 보증 기준인원별 줄이 여럿 — 보증인원에 가장 가까운 줄, 같으면 적은 인원 줄
+  const g = inp.guests || 250;
+  return [...hits].sort((a, b) => {
+    const da = Math.abs((a.guests ?? 250) - g), db = Math.abs((b.guests ?? 250) - g);
+    return da - db || (a.guests ?? 250) - (b.guests ?? 250);
+  })[0];
 }
 
 // ── 계산기 입력값 ────────────────────────────────────────────────────────────
@@ -261,9 +277,11 @@ export interface CalcInputs {
   rentSpecial?: number | null; // 건별 대관(패키지) 특별가 — null이면 기준값(cfg.rentSpecial) 사용
 }
 
-// 식대 할인율 선택지 — 예식일 기준. ~2027-08-31: 5/8/10%, 2027-09-01~: 14/17/19/21%
+// 식대 할인율 선택지 — 예식일 기준. ~2027-03-31: 5/8/10%, 2027-04-01~: 14/17/19/21%
+// (정가 인상과 함께 원래 27.09 시행 → 27.04 로 앞당김, 2026-12-10)
+export const PRICE_UP_FROM = '2027-04-01';
 export function mealDiscountOptions(wdate: string): number[] {
-  return wdate && wdate >= '2027-09-01' ? [14, 17, 19, 21] : [5, 8, 10];
+  return wdate && wdate >= PRICE_UP_FROM ? [14, 17, 19, 21] : [5, 8, 10];
 }
 
 export const TIME_OPTIONS = ['토 점심', '토 저녁', '일 점심'];

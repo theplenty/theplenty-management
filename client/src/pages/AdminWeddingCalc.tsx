@@ -117,7 +117,7 @@ export default function AdminWeddingCalc() {
           <table className="text-xs border-collapse" style={{ minWidth: '1080px' }}>
             <thead>
               <tr className="bg-slate-100 text-gray-600">
-                {['구간1', '시즌', '요일', '타임', '할인%', '정가', '연출비', '플라워', '와인', '리셉션', '고정경비', '마진율%', ''].map((h) => (
+                {['구간1', '시즌', '요일', '타임', '보증', '할인%', '정가', '연출비', '플라워', '와인', '리셉션', '고정경비', '마진율%', ''].map((h) => (
                   <th key={h} className="border border-gray-300 px-1.5 py-1 font-semibold whitespace-nowrap">{h}</th>
                 ))}
               </tr>
@@ -143,6 +143,7 @@ export default function AdminWeddingCalc() {
                       <option value="점심">점심</option><option value="저녁">저녁</option>
                     </select>
                   </td>
+                  <td className="border border-gray-300 px-1 py-0.5"><Num value={p.guests ?? 250} onChange={(v) => setPreset(i, { guests: v })} w="48px" /></td>
                   <td className="border border-gray-300 px-1 py-0.5"><Num value={p.discount} onChange={(v) => setPreset(i, { discount: v })} w="48px" /></td>
                   <td className="border border-gray-300 px-1 py-0.5"><Num value={p.coursePrice} onChange={(v) => setPreset(i, { coursePrice: v })} /></td>
                   <td className="border border-gray-300 px-1 py-0.5"><Num value={p.director} onChange={(v) => setPreset(i, { director: v })} /></td>
@@ -163,7 +164,7 @@ export default function AdminWeddingCalc() {
         </div>
         <p className="text-[11px] text-gray-400 mt-2">
           · 시즌 판정: 예식 월이 1·2·7·8월 = 비수기 / 그 외 성수기(고객유형으로 워크인·임직원 분기) ·
-          요일·타임은 계산기의 '타임' 선택에서 결정 · 연출비/플라워/와인/리셉션은 참고값(견적빌더가 패키지로 별도 계산).
+          요일·타임은 계산기의 '타임' 선택에서 결정 · 같은 슬롯에 보증 줄이 여럿이면 보증인원에 가까운 줄 · 연출비/플라워/와인/리셉션은 참고값(견적빌더가 패키지로 별도 계산).
         </p>
       </section>
     </div>

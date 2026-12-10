@@ -245,6 +245,19 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
     });
   }
 
+  // 보증인원 변경 — 같은 슬롯에 보증 기준인원별 줄(예: 토 저녁 250/200)이 있어 고르는 줄이 바뀔 때만
+  // 그 줄의 표준 할인%로 바꾼다. 줄이 그대로면 직원이 고친 할인%를 건드리지 않는다.
+  function applyGuests(guests: number) {
+    setInputs((prev) => {
+      if (!prev || !cfg) return prev;
+      const next = { ...prev, guests };
+      const before = findPreset(prev, cfg);
+      const after = findPreset(next, cfg);
+      if (after && after !== before) next.mealDiscount = after.discount;
+      return next;
+    });
+  }
+
   // 고객유형 선택 → 식대할인%(preset 우선)·플라워 업그레이드 자동 적용
   function applyCustomerType(i: number) {
     if (!cfg) return;
@@ -435,7 +448,7 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
                     }}
                   />
                 </Field>
-                <Field label="보증인원"><input type="number" className="cin" value={inputs.guests} onChange={(e) => setInp({ guests: Number(e.target.value) })} /></Field>
+                <Field label="보증인원"><input type="number" className="cin" value={inputs.guests} onChange={(e) => applyGuests(Number(e.target.value))} /></Field>
                 <Field label="고객 유형">
                   <select className="cin" value={inputs.ctype} onChange={(e) => applyCustomerType(Number(e.target.value))}>
                     {cfg.ctypes.map((c, i) => <option key={i} value={i}>{c.name}</option>)}
@@ -459,7 +472,7 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
                 </Field>
                 <Field label="코스 단가(1인·정가)"><input className="cin bg-gray-100" disabled value={won(result.listMeal) + ' 원'} /></Field>
                 <Field label={`식대 할인율 (${inputs.mealDiscount}%)`}>
-                  {/* 예식일 기준 선택지 — ~27.8: 5/8/10%, 27.9~: 14/17/19/21% (체크 해제 = 0%) */}
+                  {/* 예식일 기준 선택지 — ~27.3: 5/8/10%, 27.4~: 14/17/19/21% (체크 해제 = 0%) */}
                   <div className="flex items-center gap-2.5 flex-wrap pt-1.5">
                     {mealDiscountOptions(inputs.wdate).map((opt) => (
                       <label key={opt} className="flex items-center gap-1 text-xs font-medium cursor-pointer">
@@ -606,7 +619,7 @@ export default function WeddingMarginModal({ inquiry, idx, groom, bride, source,
               {/* 이 슬롯 기본값(표준) */}
               {result.preset ? (
                 <div className="text-[11px] bg-[#eef5ff] border border-[#cfe0f5] rounded px-2 py-1.5 mb-2">
-                  <span className="font-semibold text-[#2b6cb0]">📌 이 슬롯 표준값</span> ·
+                  <span className="font-semibold text-[#2b6cb0]">📌 이 슬롯 표준값{result.preset.guests ? ` (보증 ${result.preset.guests} 기준)` : ''}</span> ·
                   표준할인 <b>{result.preset.discount}%</b> · 정가 <b>{won(result.preset.coursePrice)}</b> ·
                   연출비 <b>{won(result.preset.director)}</b> · 플라워 <b>{won(result.preset.flower)}</b> ·
                   와인 <b>{result.preset.wine}</b> · 리셉션 <b>{result.preset.reception ? 'Y' : 'N'}</b> ·
