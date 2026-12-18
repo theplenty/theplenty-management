@@ -1,0 +1,12 @@
+{
+  "name": "@plenty/wedding-calc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "웨딩 견적 · 마진 계산 엔진 — 화면 · 서버 · 저장소에 의존하지 않는 순수 계산 모듈",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "node ../../server/node_modules/tsx/dist/cli.mjs --test test/calc.test.ts"
+  }
+}

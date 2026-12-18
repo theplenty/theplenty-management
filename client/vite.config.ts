@@ -8,6 +8,8 @@ export default defineConfig({
   envDir: '..',
   server: {
     port: 5173,
+    // 독립 패키지(../packages/*)를 개발 서버에서도 읽을 수 있게 — 기본은 client/ 밖을 막는다
+    fs: { allow: ['..'] },
     // /api 요청은 Express(3001)로 프록시 — 프론트에서 fetch('/api/...')로 호출
     proxy: {
       '/api': {
