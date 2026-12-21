@@ -15,8 +15,10 @@ import {
 import { computeConventionPnl, menuCodePreview, missingMealCountEvents, revenueDeptLabel } from '../lib/s1Pnl.js';
 import { store } from '../store/mockStore.js';
 
-// 원가율은 민감 정보 — 메뉴별 원가 화면과 같은 범위(관리자·주방·연회). 실제원가·P&L 은 관리자만.
-const COST_ROLES = ['admin', 'kitchen', 'banquet'] as const;
+// 원가율은 민감 정보 — 메뉴별 원가 화면과 같은 범위(관리자·주방·연회·에이치키친). 실제원가·P&L 은 관리자와 에이치키친만.
+// 에이치키친 = 구매 담당 역할. 표준원가와 실제원가의 차이를 확인해야 해서 두 화면을 읽을 수 있다(2026-12-21 결정). 쓰기·새로 읽기는 관리자만.
+const COST_ROLES = ['admin', 'kitchen', 'banquet', 'h_kitchen'] as const;
+const PNL_ROLES = ['admin', 'h_kitchen'] as const;
 
 const router = Router();
 router.use(requireActiveRole);
@@ -51,14 +53,14 @@ router.get('/menu-cost', requireRoles(...COST_ROLES), async (req, res) => {
   send(res, await getStorageMenuCost(month));
 });
 
-router.get('/cogs', requireRoles('admin'), async (req, res) => {
+router.get('/cogs', requireRoles(...PNL_ROLES), async (req, res) => {
   const month = req.query.month;
   if (!isValidMonth(month)) return res.status(400).json({ error: 'bad_request', message: MESSAGE.bad_request });
   send(res, await getStorageCogs(month));
 });
 
 // 컨벤션 P&L — 매출·식수는 management, 원가는 구매 시스템 스냅샷/실제원가. 404 면 그 칸만 빈칸.
-router.get('/pnl', requireRoles('admin'), async (req, res) => {
+router.get('/pnl', requireRoles(...PNL_ROLES), async (req, res) => {
   const month = req.query.month;
   if (!isValidMonth(month)) return res.status(400).json({ error: 'bad_request', message: MESSAGE.bad_request });
   const [mc, cg] = await Promise.all([getStorageMenuCost(month), getStorageCogs(month)]);

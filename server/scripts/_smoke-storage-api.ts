@@ -48,7 +48,7 @@ if (!storageKeyConfigured()) {
   check('/menus 캐시', r2.ok && r2.cached, r2.ok ? `cached=${r2.cached}` : r2.reason);
 }
 
-// 3) /menu-cost?month=2026-09 200 (98메뉴 · 완전 96 예상)
+// 3) /menu-cost?month=2026-09 200 (마감된 달 — 건수는 구매 시스템이 내주는 범위에 따라 달라진다)
 {
   const r = await getStorageMenuCost('2026-09', { force: true });
   if (r.ok) {
@@ -60,11 +60,15 @@ if (!storageKeyConfigured()) {
   check('/menu-cost 캐시', r2.ok && r2.cached, r2.ok ? `cached=${r2.cached}` : r2.reason);
 }
 
-// 4) 열린 달 → 404 (캐시 안 됨)
+// 4) 아직 마감 안 된 달 → 404 (캐시 안 됨). 달을 고정해 두면 그 달이 마감된 뒤 실패로 나오므로 '다음 달' 로 계산한다.
 {
-  const r = await getStorageMenuCost('2026-10', { force: true });
-  check('/menu-cost 2026-10 404', !r.ok && r.status === 404, `status=${r.status} ${r.ok ? '' : r.reason}`);
-  const r2 = await getStorageMenuCost('2026-10');
+  const d = new Date(Date.now() + 9 * 3600_000);
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  const openMonth = d.toISOString().slice(0, 7);
+  const r = await getStorageMenuCost(openMonth, { force: true });
+  check(`/menu-cost ${openMonth} 404`, !r.ok && r.status === 404, `status=${r.status} ${r.ok ? '' : r.reason}`);
+  const r2 = await getStorageMenuCost(openMonth);
   check('404 미캐시(재호출)', !r2.ok || !r2.cached, r2.ok ? `cached=${r2.cached}` : `status=${r2.status}`);
 }
 

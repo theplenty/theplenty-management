@@ -35,10 +35,11 @@ import type { Role } from '../types';
 //     - 행사리뷰 보기 (작성 불가)
 //     - 캘린더 요약 ★
 //
-//   h_kitchen (에이치키친) — 뷰어, 고객 DB 접근 불가
+//   h_kitchen (에이치키친) — 뷰어, 고객 DB 접근 불가. 구매 담당이 쓰는 역할
 //     - 행사 보기 (수정 불가)
 //     - 행사리뷰 보기 (작성 불가)
 //     - 캘린더 요약 ★
+//     - 메뉴별 원가 · 컨벤션 P&L 보기 (표준원가 ↔ 실제원가 차이 확인용, 읽기만)
 //     - 고객 DB 접근 X
 //
 //   pending / disabled — 어떤 화면도 접근 불가 (Pending 화면만)
@@ -181,9 +182,14 @@ export function canSeeMenu(role: Role | undefined): boolean {
   return isActive(role);
 }
 
-// 메뉴별 원가/마진 — 원가율은 민감 정보이므로 운영·재무 라인만 (관리자/주방/연회).
+// 메뉴별 원가/마진 — 원가율은 민감 정보이므로 운영·재무 라인만 (관리자/주방/연회/에이치키친).
 export function canSeeMenuCost(role: Role | undefined): boolean {
-  return role === 'admin' || role === 'kitchen' || role === 'banquet';
+  return role === 'admin' || role === 'kitchen' || role === 'banquet' || role === 'h_kitchen';
+}
+
+// 컨벤션 P&L — 실제원가·COST%. 관리자 + 에이치키친(구매 담당: 표준원가와 실제원가 차이 확인). 읽기 전용 화면.
+export function canSeePnl(role: Role | undefined): boolean {
+  return role === 'admin' || role === 'h_kitchen';
 }
 
 // ===== 행사 삭제 =====

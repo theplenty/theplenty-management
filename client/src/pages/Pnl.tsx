@@ -5,6 +5,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type ApiError } from '../lib/api';
+import { useAuth } from '../auth/AuthContext';
+import { isAdmin } from '../auth/permissions';
 
 interface DeptRow {
   dept: string;
@@ -71,6 +73,9 @@ export default function PnlPage() {
   const [month, setMonth] = useState(prevMonth);
   const [data, setData] = useState<PnlResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // 관리자가 아니면(에이치키친 = 구매 담당) 읽기만 — 입력 화면으로 보내는 링크를 바꾼다
+  const { user } = useAuth();
+  const admin = isAdmin(user?.role);
 
   useEffect(() => {
     let cancelled = false;
@@ -186,10 +191,10 @@ export default function PnlPage() {
               i.code_not_in_snapshot.length > 0) && (
             <div className="bg-white border rounded-lg p-4 text-sm space-y-2">
               <h2 className="font-semibold text-gray-900">계산에서 빠진 것 — 채우면 숫자가 정확해집니다</h2>
-              <Issue label="실제 식사 인원 미입력 (이론원가 빠짐)" items={i.missing_meal_count} link="/reviews" linkLabel="행사리뷰에서 입력" />
+              <Issue label="실제 식사 인원 미입력 (이론원가 빠짐)" items={i.missing_meal_count} link="/reviews" linkLabel={admin ? '행사리뷰에서 입력' : '행사리뷰 보기'} />
               <Issue label="세트가 2개 이상인데 메뉴별 실제 인원 없음" items={i.multi_meal_needs_split} hint="행사 → 행사리뷰 → 메뉴별 실제 식사 인원" />
               <Issue label="수량 없음 (떡·디저트 접시 수 / 커피브레이크 인원)" items={i.missing_quantity} />
-              <Issue label="매출 라인 없음 (식음 매출 빠짐)" items={i.no_revenue_lines} link="/revenue" linkLabel="매출·정산에서 입력" />
+              <Issue label="매출 라인 없음 (식음 매출 빠짐)" items={i.no_revenue_lines} link={admin ? '/revenue' : undefined} linkLabel="매출·정산에서 입력" hint={admin ? undefined : '매출 입력은 관리자'} />
               {i.no_code_lines > 0 && (
                 <div className="text-xs text-gray-600">· 구매 코드표에 없는 메뉴 라인 {i.no_code_lines}건</div>
               )}

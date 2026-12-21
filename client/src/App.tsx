@@ -178,20 +178,20 @@ function ProtectedRoutes() {
         <Route path="/files" element={<Files />} />
         {/* 메뉴 마스터 — 활성 사용자 전원 조회 가능. 등록·수정은 페이지 내부에서 권한 게이트. */}
         <Route path="/menus" element={<Menus />} />
-        {/* 메뉴별 원가 — 원가율은 민감 정보. 관리자/주방/연회만. */}
+        {/* 메뉴별 원가 — 원가율은 민감 정보. 관리자/주방/연회/에이치키친(구매 담당)만. */}
         <Route
           path="/menu-cost"
           element={
-            <ProtectedRoute allow={['admin', 'kitchen', 'banquet']}>
+            <ProtectedRoute allow={['admin', 'kitchen', 'banquet', 'h_kitchen']}>
               <MenuCost />
             </ProtectedRoute>
           }
         />
-        {/* 컨벤션 P&L (S1) — 실제원가·COST% 는 관리자만 */}
+        {/* 컨벤션 P&L (S1) — 실제원가·COST% 는 관리자 + 에이치키친(구매 담당, 읽기만) */}
         <Route
           path="/pnl"
           element={
-            <ProtectedRoute allow={['admin']}>
+            <ProtectedRoute allow={['admin', 'h_kitchen']}>
               <Pnl />
             </ProtectedRoute>
           }
